@@ -28,6 +28,22 @@
     }, { once: true });
   }
 
+  // ---- Background audio --------------------------------------------------
+  // m.youtube.com stops the player when the page becomes hidden. Keep the page "visible" so audio
+  // continues while another app is in front; the native side decides when playback must stop.
+  try {
+    const proto = Document.prototype;
+    Object.defineProperty(proto, 'hidden', { configurable: true, get: () => false });
+    Object.defineProperty(proto, 'visibilityState', { configurable: true, get: () => 'visible' });
+    Object.defineProperty(proto, 'webkitHidden', { configurable: true, get: () => false });
+    Object.defineProperty(proto, 'webkitVisibilityState', { configurable: true, get: () => 'visible' });
+    const block = (e) => e.stopImmediatePropagation();
+    for (const t of ['visibilitychange', 'webkitvisibilitychange']) {
+      window.addEventListener(t, block, true);
+      document.addEventListener(t, block, true);
+    }
+  } catch (e) { /* ignore */ }
+
   // ---- Bridge to native --------------------------------------------------
   const send = (type, data) => {
     try {
@@ -35,8 +51,9 @@
     } catch (e) { /* ignore */ }
   };
 
-  // Remember the page's own Media Session handlers so native next/previous call exactly
-  // what YouTube would call for a hardware media key.
+  // Android WebView does not expose navigator.mediaSession, so next/previous and metadata come from
+  // YouTube's player API (#movie_player). If a future WebView supports the Media Session API, the
+  // page's own handlers are captured as a fallback.
   const handlers = {};
   try {
     const ms = navigator.mediaSession;
@@ -50,20 +67,32 @@
   } catch (e) { /* ignore */ }
 
   const currentVideo = () => document.querySelector('video');
+  const player = () => document.getElementById('movie_player');
+  const hasPlayerFn = (fn) => { const p = player(); return !!p && typeof p[fn] === 'function'; };
+  const callPlayer = (fn) => {
+    if (!hasPlayerFn(fn)) return false;
+    try { player()[fn](); return true; } catch (e) { return false; }
+  };
+
+  function videoData() {
+    try { return hasPlayerFn('getVideoData') ? player().getVideoData() || {} : {}; } catch (e) { return {}; }
+  }
 
   function snapshot(v) {
     const md = navigator.mediaSession && navigator.mediaSession.metadata;
-    const art = md && md.artwork && md.artwork.length ? md.artwork[md.artwork.length - 1].src : '';
+    const vd = videoData();
+    const art = md && md.artwork && md.artwork.length ? md.artwork[md.artwork.length - 1].src
+      : vd.video_id ? `https://i.ytimg.com/vi/${vd.video_id}/hqdefault.jpg` : '';
     return {
       playing: !v.paused && !v.ended,
       positionMs: Math.round((v.currentTime || 0) * 1000),
       durationMs: isFinite(v.duration) ? Math.round(v.duration * 1000) : -1,
       rate: v.playbackRate || 1,
-      title: (md && md.title) || document.title.replace(/\s*-\s*YouTube\s*$/, ''),
-      artist: (md && md.artist) || '',
+      title: (md && md.title) || vd.title || document.title.replace(/\s*-\s*YouTube\s*$/, ''),
+      artist: (md && md.artist) || vd.author || '',
       artworkUrl: art,
-      hasNext: !!handlers.nexttrack,
-      hasPrevious: !!handlers.previoustrack
+      hasNext: !!handlers.nexttrack || hasPlayerFn('nextVideo'),
+      hasPrevious: !!handlers.previoustrack || hasPlayerFn('previousVideo')
     };
   }
 
@@ -82,9 +111,9 @@
     if (!MAX_QUALITY || qualityForSrc === v.currentSrc) return;
     qualityForSrc = v.currentSrc;
     try {
-      const player = document.getElementById('movie_player');
-      if (player && typeof player.setPlaybackQualityRange === 'function') {
-        player.setPlaybackQualityRange(MAX_QUALITY, MAX_QUALITY);
+      const p = player();
+      if (p && typeof p.setPlaybackQualityRange === 'function') {
+        p.setPlaybackQualityRange(MAX_QUALITY, MAX_QUALITY);
       }
     } catch (e) { /* ignore */ }
   }
@@ -106,13 +135,15 @@
         case 'pause': if (v) v.pause(); break;
         case 'seekTo': if (v && isFinite(arg)) v.currentTime = Math.max(0, arg / 1000); break;
         case 'seekBy': if (v && isFinite(arg)) v.currentTime = Math.max(0, v.currentTime + arg / 1000); break;
-        case 'next': if (handlers.nexttrack) handlers.nexttrack({ action: 'nexttrack' }); break;
+        case 'next':
+          if (handlers.nexttrack) handlers.nexttrack({ action: 'nexttrack' });
+          else callPlayer('nextVideo');
+          break;
         case 'previous':
           if (v && v.currentTime > 3) v.currentTime = 0;
           else if (handlers.previoustrack) handlers.previoustrack({ action: 'previoustrack' });
-          else if (v) v.currentTime = 0;
+          else if (!callPlayer('previousVideo') && v) v.currentTime = 0;
           break;
-        case 'volume': if (v && isFinite(arg)) v.volume = Math.min(1, Math.max(0, arg)); break;
         case 'report': if (v) send('state', snapshot(v)); break;
       }
     }

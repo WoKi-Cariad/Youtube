@@ -36,13 +36,16 @@ import kotlinx.coroutines.launch
 /**
  * Single activity hosting one WebView with m.youtube.com.
  * Rule: nothing blocking on the main thread (StrictMode logs violations in debug builds).
+ *
+ * Audio focus (F4) is handled by the WebView itself (Chromium AudioFocusDelegate): pause on loss,
+ * resume after transient loss, ducking. A second focus request from the app would make the app
+ * steal focus from its own WebView and pause every video right after it starts.
  */
-class MainActivity : AppCompatActivity(), AudioFocusController.Player {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var webView: WebView
     private lateinit var bridge: PageBridge
-    private lateinit var audioFocus: AudioFocusController
     private lateinit var mediaSession: MediaSessionController
     private lateinit var connectivity: ConnectivityController
     private lateinit var sessionStore: SessionStore
@@ -54,8 +57,6 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
     private var videoBlocked = false
     private var online = true
     private var mainFrameError = false
-
-    override val isPlaying: Boolean get() = playback.playing
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -74,7 +75,6 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
         }
 
         sessionStore = SessionStore(applicationContext)
-        audioFocus = AudioFocusController(this, this)
         createWebView()
         mediaSession = MediaSessionController(this) { bridge }
 
@@ -91,7 +91,7 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun createWebView() {
-        webView = WebView(this).apply {
+        webView = BackgroundPlaybackWebView(this) { playback.playing }.apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             setBackgroundColor(getColor(R.color.background))
             // Keep the renderer at high priority even when hidden, so audio continues in the background.
@@ -227,24 +227,14 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
         }
     }
 
-    // ---- Playback, audio focus, media session ---------------------------------------------------
+    // ---- Playback, media session -----------------------------------------------------------------
 
     private fun onPlaybackState(state: PlaybackSnapshot) {
-        val wasPlaying = playback.playing
         playback = state
-        if (state.playing && !wasPlaying) {
-            if (!audioFocus.onPlaybackStarted()) bridge.pause()
-        } else if (!state.playing && wasPlaying) {
-            audioFocus.onPlaybackPausedByUser()
-        }
         mediaSession.update(state)
         if (state.playing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
-
-    override fun pauseForFocusLoss() = bridge.pause()
-    override fun resumeAfterFocusGain() = bridge.play()
-    override fun setDucked(ducked: Boolean) = bridge.setVolume(if (ducked) Config.DUCK_VOLUME else 1f)
 
     // ---- Driving restrictions, connectivity, overlays -----------------------------------------
 
@@ -312,7 +302,6 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
     override fun onDestroy() {
         connectivity.stop()
         driving?.release()
-        audioFocus.abandon()
         mediaSession.release()
         binding.webContainer.removeView(webView)
         webView.destroy()

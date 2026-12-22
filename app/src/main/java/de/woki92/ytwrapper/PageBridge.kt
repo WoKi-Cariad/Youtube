@@ -55,7 +55,6 @@ class PageBridge(
     fun previous() = cmd("previous")
     fun seekTo(positionMs: Long) = cmd("seekTo", positionMs.toString())
     fun seekBy(deltaMs: Long) = cmd("seekBy", deltaMs.toString())
-    fun setVolume(volume: Float) = cmd("volume", volume.toString())
     fun requestReport() = cmd("report")
 
     private fun cmd(name: String, arg: String = "null") {

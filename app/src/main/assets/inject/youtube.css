@@ -12,12 +12,18 @@ ytm-topbar-menu-button-renderer .topbar-menu-button-avatar-button[aria-haspopup]
 
 /* Voice search (no microphone permission in this app) */
 .search-bar-entry-point-voice-search-button,
+.mobile-topbar-header-voice-search-button,
+ytm-button-renderer.icon-microphone_on,
 ytm-voice-search-button,
 .voice-search-button {
   display: none !important;
 }
 
 /* "Open App" / app promos (the navigation to the app is also blocked natively) */
+a[href^="intent:"],
+a[href^="vnd.youtube:"],
+ytm-button-renderer:has(> a[href^="intent:"]),
+ytm-button-renderer:has(> a[href^="vnd.youtube:"]),
 ytm-menu-item:has(a[href^="intent:"]),
 ytm-menu-item:has(a[href^="vnd.youtube:"]),
 ytm-mealbar-promo-renderer,

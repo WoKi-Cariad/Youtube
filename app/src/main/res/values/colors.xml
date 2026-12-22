@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="background">#FF0F0F0F</color>
-    <color name="overlay">#F00F0F0F</color>
+    <!-- Fully opaque: while driving (F6) no part of the video may be visible. -->
+    <color name="overlay">#FF0F0F0F</color>
     <color name="text_primary">#FFFFFFFF</color>
     <color name="text_secondary">#B3FFFFFF</color>
 </resources>

@@ -22,12 +22,6 @@ object Config {
     /** F9: restore the last YouTube page if the app was used within this window. */
     const val SESSION_RESTORE_MS = 12L * 60 * 60 * 1000
 
-    /** Release audio focus when the user has paused for this long. */
-    const val ABANDON_FOCUS_AFTER_PAUSE_MS = 30_000L
-
-    /** Volume while another source (e.g. navigation prompt) ducks us. */
-    const val DUCK_VOLUME = 0.2f
-
     /** WebView text zoom in percent; tune per display (the old app forced a device scale factor of 1.4). */
     const val TEXT_ZOOM = 100
 

@@ -6,7 +6,6 @@ MainActivity ─┬─ WebView (System-WebView, m.youtube.com)
               ├─ PageBridge ──────────── einzige Verbindung Native ↔ Seite
               │    ├─ Seite → Native: WebMessageListener "ytwBridge" (JSON-Events "state")
               │    └─ Native → Seite: window.__ytw.cmd(name, arg)
-              ├─ AudioFocusController ── AudioFocusRequest, rein callback-basiert
               ├─ MediaSessionController ─ MediaSessionCompat (Lenkradtasten, System-UI)
               ├─ DrivingRestrictionController ─ CarUxRestrictionsManager (nur AAOS)
               ├─ ConnectivityController ─ NetworkCallback (validiertes Netz)
@@ -18,20 +17,21 @@ MainActivity ─┬─ WebView (System-WebView, m.youtube.com)
 1. **Nichts Blockierendes auf dem Main-Thread.** Debug-Builds aktivieren StrictMode (Log).
 2. **YouTube-Anpassungen zuerst per CSS.** CSS kommt per `adoptedStyleSheets` schon vor dem ersten Rendern rein.
 3. **Kein MutationObserver.** Wiedergabe-Events (`play`, `pause`, `playing`, `seeked` …) werden einmal auf `document` in der Capture-Phase abgefangen. Das deckt auch Video-Elemente ab, die YouTube später erzeugt.
-4. **Next/Previous** ruft die Media-Session-Handler auf, die YouTube selbst registriert (gleiches Verhalten wie eine Hardware-Medientaste).
+4. **Next/Previous und Metadaten** kommen aus der Player-API von YouTube (`#movie_player`: `nextVideo`, `previousVideo`, `getVideoData`), weil die Android-WebView `navigator.mediaSession` nicht anbietet. Falls eine künftige WebView die Media Session API hat, werden YouTubes eigene Handler bevorzugt.
 5. **Keine `addJavascriptInterface`.** Die Bridge ist per Origin auf `https://m.youtube.com` und den Main-Frame beschränkt.
 6. **Renderer-Absturz** (`onRenderProcessGone`) baut die WebView neu auf, statt die App zu beenden.
-7. **Hintergrund-Audio:** Renderer-Priorität bleibt hoch, die WebView wird beim Verlassen nur pausiert, wenn nichts läuft.
+7. **Hintergrund-Audio:** Renderer-Priorität bleibt hoch, die WebView wird beim Verlassen nur pausiert, wenn nichts läuft. `youtube.js` hält `document.visibilityState` auf `visible` und blockiert `visibilitychange`, weil m.youtube.com den Player sonst beim Verstecken stoppt.
 
 ## Audio-Fokus
 
-| Ereignis | Verhalten |
+Übernimmt die System-WebView selbst (Chromium `AudioFocusDelegate`, `USAGE_MEDIA`). Die App fordert **keinen** eigenen Fokus an: Zwei Fokus-Halter im selben Prozess nehmen sich den Fokus gegenseitig weg, die Wiedergabe würde direkt nach dem Start pausieren.
+
+| Ereignis | Verhalten (WebView) |
 |---|---|
-| Wiedergabe startet | Fokus anfordern (`AUDIOFOCUS_GAIN`); bei Ablehnung pausieren, bei `DELAYED` später starten |
+| Wiedergabe startet | Fokus anfordern (`AUDIOFOCUS_GAIN`) |
 | `LOSS` (andere Media-App) | pausieren, nicht automatisch fortsetzen |
-| `LOSS_TRANSIENT` (Navi-Ansage, Telefon) | pausieren, bei `GAIN` fortsetzen, wenn vorher lief |
-| `LOSS_TRANSIENT_CAN_DUCK` | Lautstärke auf 20 %, bei `GAIN` zurück |
-| Nutzer pausiert | Fokus nach 30 s freigeben |
+| `LOSS_TRANSIENT` (Navi-Ansage, Telefon) | pausieren, bei `GAIN` fortsetzen |
+| `LOSS_TRANSIENT_CAN_DUCK` | Lautstärke absenken, bei `GAIN` zurück |
 
 ## Selektoren (youtube.css)
 

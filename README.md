@@ -9,7 +9,7 @@ Ziel des PoC: zeigen, dass eine eigene App auf Basis der **System-WebView** deut
 | APK (Release) | 146 MB | ca. 1,3 MB |
 | Eigene Berechtigungen | 12, u. a. Kamera, Mikrofon, Speicher | INTERNET, ACCESS_NETWORK_STATE |
 | YouTube-Anpassungen | 3 MutationObserver auf das ganze Dokument | reines CSS + Media-Events, kein Observer |
-| Audio-Fokus | Polling im Sekundentakt | Android-Callbacks |
+| Audio-Fokus | Polling im Sekundentakt | Android-Callbacks (in der System-WebView eingebaut) |
 | Start | blockierender Lizenz-Call im `onCreate` | nichts Blockierendes auf dem Main-Thread |
 
 ## Bauen und starten
@@ -30,7 +30,7 @@ Versionen (Stand 22.12.2026): AGP 9.5.3, Gradle 9.9.4, compileSdk 37, targetSdk 
 |---|---|---|
 | F1 | m.youtube.com im Vollbild, Dark Theme | `MainActivity`, `themes.xml` |
 | F3 | Qualität auf 720p begrenzt | `assets/inject/youtube.js` (`Config.MAX_QUALITY`) |
-| F4 | Audio-Fokus: Pause bei Verlust, Fortsetzen nach Navi-Ansage/Telefon, Ducking | `AudioFocusController` |
+| F4 | Audio-Fokus: Pause bei Verlust, Fortsetzen nach Navi-Ansage/Telefon, Ducking | eingebaut in der System-WebView (Chromium `AudioFocusDelegate`) |
 | F5 | MediaSession: Play/Pause/Next/Previous/Seek für Lenkradtasten | `MediaSessionController`, `PageBridge` |
 | F6 | Fahrbeschränkung: Video wird abgedeckt, Ton läuft weiter | `DrivingRestrictionController` |
 | F7 | Ausgeblendet: Anmelden, Sprachsuche, "App öffnen", Teilen | `assets/inject/youtube.css` |
@@ -38,6 +38,7 @@ Versionen (Stand 22.12.2026): AGP 9.5.3, Gradle 9.9.4, compileSdk 37, targetSdk 
 | F10 | Offline-Hinweis, automatischer Reload, Fehlerseite mit "Erneut versuchen" | `ConnectivityController`, `MainActivity` |
 | F12 | Zurück: erst Vollbild verlassen, dann YouTube-Zurück, dann App schließen | `MainActivity.backCallback` |
 | F14 | Auto-Unmute beim Autoplay | `youtube.js` |
+| – | Ton läuft im Hintergrund weiter (Page Visibility bleibt "visible") | `youtube.js` |
 | – | Renderer-Absturz: WebView wird neu aufgebaut statt App-Crash | `onRenderProcessGone` |
 | – | Nur YouTube-/Google-Login-Hosts erlaubt, `intent:`/`vnd.youtube:` blockiert | `Config.ALLOWED_HOST_SUFFIXES` |
 
