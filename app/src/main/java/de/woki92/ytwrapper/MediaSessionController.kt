@@ -8,20 +8,21 @@ import android.support.v4.media.session.PlaybackStateCompat
 
 /**
  * Exposes playback to the system (F5): steering wheel keys, media center, notifications.
- * Commands go straight to the page via [PageBridge].
+ * Commands go straight to the page via [PageBridge]. The bridge is looked up per command because
+ * the WebView (and with it the bridge) is rebuilt after a renderer crash.
  */
-class MediaSessionController(context: Context, private val bridge: PageBridge) {
+class MediaSessionController(context: Context, private val bridge: () -> PageBridge) {
 
     private val session = MediaSessionCompat(context, "YtWrapper").apply {
         setCallback(object : MediaSessionCompat.Callback() {
-            override fun onPlay() = bridge.play()
-            override fun onPause() = bridge.pause()
-            override fun onStop() = bridge.pause()
-            override fun onSkipToNext() = bridge.next()
-            override fun onSkipToPrevious() = bridge.previous()
-            override fun onSeekTo(pos: Long) = bridge.seekTo(pos)
-            override fun onFastForward() = bridge.seekBy(SEEK_STEP_MS)
-            override fun onRewind() = bridge.seekBy(-SEEK_STEP_MS)
+            override fun onPlay() = bridge().play()
+            override fun onPause() = bridge().pause()
+            override fun onStop() = bridge().pause()
+            override fun onSkipToNext() = bridge().next()
+            override fun onSkipToPrevious() = bridge().previous()
+            override fun onSeekTo(pos: Long) = bridge().seekTo(pos)
+            override fun onFastForward() = bridge().seekBy(SEEK_STEP_MS)
+            override fun onRewind() = bridge().seekBy(-SEEK_STEP_MS)
         })
         isActive = true
     }

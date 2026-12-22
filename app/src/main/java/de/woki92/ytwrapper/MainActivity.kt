@@ -20,8 +20,12 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.createBitmap
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -57,14 +61,22 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         if (BuildConfig.DEBUG) enableStrictMode()
+        // Edge-to-edge is enforced from targetSdk 35; enable it on all versions and pad for the system bars.
+        val barColor = getColor(R.color.background)
+        enableEdgeToEdge(SystemBarStyle.dark(barColor), SystemBarStyle.dark(barColor))
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
 
         sessionStore = SessionStore(applicationContext)
         audioFocus = AudioFocusController(this, this)
         createWebView()
-        mediaSession = MediaSessionController(this, bridge)
+        mediaSession = MediaSessionController(this) { bridge }
 
         connectivity = ConnectivityController(this, ::onOnlineChanged).also { it.start() }
         driving = DrivingRestrictionController.create(this, ::onVideoBlockedChanged)
@@ -114,6 +126,7 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
     /** The renderer can be killed by the system (low memory) or crash. Rebuild instead of crashing the app. */
     private fun recreateWebView() {
         val url = webView.url
+        exitFullscreen()
         binding.webContainer.removeView(webView)
         webView.destroy()
         onPlaybackState(PlaybackSnapshot.IDLE)
@@ -167,7 +180,7 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
         override fun onHideCustomView() = exitFullscreen()
 
         /** Avoid the grey default poster before the first video frame. */
-        override fun getDefaultVideoPoster(): Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        override fun getDefaultVideoPoster(): Bitmap = createBitmap(1, 1)
 
         /** No camera, microphone or other device access for the page. */
         override fun onPermissionRequest(request: PermissionRequest) = request.deny()
@@ -204,7 +217,12 @@ class MainActivity : AppCompatActivity(), AudioFocusController.Player {
             when {
                 customView != null -> exitFullscreen()
                 webView.canGoBack() -> webView.goBack()
-                else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+                else -> {
+                    // Since Android 12 the root activity is only moved to the back, so re-enable for the next visit.
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
             }
         }
     }

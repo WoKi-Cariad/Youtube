@@ -1,6 +1,6 @@
 /*
  * Hides YouTube UI that makes no sense in the car (F7).
- * Plain CSS only: no MutationObserver, no DOM walking. Selectors are listed and explained in docs/SELECTORS.md.
+ * Plain CSS only: no MutationObserver, no DOM walking. See docs/ARCHITECTURE.md ("Selektoren").
  * If YouTube changes its markup, only this file needs to change.
  */
 
