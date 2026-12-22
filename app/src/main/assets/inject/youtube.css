@@ -13,10 +13,21 @@ ytm-topbar-menu-button-renderer .topbar-menu-button-avatar-button[aria-haspopup]
 /* Voice search (no microphone permission in this app) */
 .search-bar-entry-point-voice-search-button,
 .mobile-topbar-header-voice-search-button,
+.ytSearchboxComponentVoiceSearchWrapper,
 ytm-button-renderer.icon-microphone_on,
 ytm-voice-search-button,
 .voice-search-button {
   display: none !important;
+}
+
+/*
+ * Search mode on wide car displays: while suggestions are open YouTube makes the page inert (not clickable),
+ * but the suggestion list only covers its own rows, so the video and recommendations look clickable.
+ * Let the list cover the whole page, as it does on a phone.
+ */
+body:has(.page-container[inert]) .ytSearchboxComponentSuggestionsContainer {
+  bottom: 0 !important;
+  overflow-y: auto !important;
 }
 
 /* "Open App" / app promos (the navigation to the app is also blocked natively) */
