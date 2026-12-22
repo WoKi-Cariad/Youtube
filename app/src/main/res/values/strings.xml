@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">YouTube PoC</string>
+    <string name="offline_title">No internet connection</string>
+    <string name="offline_body">YouTube will reload automatically once the connection is back.</string>
+    <string name="retry">Try again</string>
+    <string name="driving_title">Video is not available while driving</string>
+    <string name="driving_body">Audio keeps playing. The video is shown again when the vehicle is parked.</string>
+    <string name="load_error_title">YouTube could not be loaded</string>
+</resources>

@@ -1,0 +1,37 @@
+/*
+ * Hides YouTube UI that makes no sense in the car (F7).
+ * Plain CSS only: no MutationObserver, no DOM walking. Selectors are listed and explained in docs/SELECTORS.md.
+ * If YouTube changes its markup, only this file needs to change.
+ */
+
+/* Sign-in button in the top bar */
+.mobile-topbar-header-sign-in-button,
+ytm-topbar-menu-button-renderer .topbar-menu-button-avatar-button[aria-haspopup] + .mobile-topbar-header-sign-in-button {
+  display: none !important;
+}
+
+/* Voice search (no microphone permission in this app) */
+.search-bar-entry-point-voice-search-button,
+ytm-voice-search-button,
+.voice-search-button {
+  display: none !important;
+}
+
+/* "Open App" / app promos (the navigation to the app is also blocked natively) */
+ytm-menu-item:has(a[href^="intent:"]),
+ytm-menu-item:has(a[href^="vnd.youtube:"]),
+ytm-mealbar-promo-renderer,
+ytm-app-promo-renderer,
+ytm-companion-slot:has(ytm-app-promo-renderer) {
+  display: none !important;
+}
+
+/* Share buttons (same icon paths the old app used) */
+button-view-model:has(path[d*="M10 3.158"]),
+button-view-model:has(path[d*="M15 5.63"]),
+button-view-model:has(path[d*="m13.202 3.368"]),
+yt-button-shape:has(path[d*="M10 3.158"]),
+ytm-button-renderer.icon-shorts_share,
+.ytwReelActionBarViewModelHostMobileActionButton:has(path[d*="M10 3.158"]) {
+  display: none !important;
+}

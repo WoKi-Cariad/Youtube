@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">Keine Internetverbindung</string>
+    <string name="offline_body">YouTube wird automatisch neu geladen, sobald die Verbindung wieder da ist.</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="driving_title">Video ist während der Fahrt nicht verfügbar</string>
+    <string name="driving_body">Der Ton läuft weiter. Das Video erscheint wieder, sobald das Fahrzeug steht.</string>
+    <string name="load_error_title">YouTube konnte nicht geladen werden</string>
+</resources>

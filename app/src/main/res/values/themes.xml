@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark app theme: WebView then reports prefers-color-scheme: dark, so YouTube renders its own dark theme. -->
+    <style name="Theme.YtWrapper" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:isLightTheme">false</item>
+    </style>
+
+    <style name="Theme.YtWrapper.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.YtWrapper</item>
+    </style>
+</resources>
